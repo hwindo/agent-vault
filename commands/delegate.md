@@ -25,7 +25,8 @@ House defaults: **plan `claude:opus` · implement `claude:sonnet` · review `cod
 2. **Implement** — hand the implementer only the plan path, plus the contract: commit small and feature-scoped, never push, then append `## Result` to the plan — what changed, commit shas, tests run, and what it could not do.
 3. **Verify** — check the Result against the tree yourself before spending a reviewer: `git log`, the diff, and rerun the tests. A delegate's claim is not evidence. Append `## Verified` to the plan with the exact commands, files, and runtime or UI checks that passed. If something could not be checked, record it explicitly instead of calling the work verified.
 4. **Review** — hand the reviewer the plan path and the sha range. It appends `## Review`: blocking findings only, each with file and line.
-5. **Close** — a blocking finding returns to step 2. Once clean, record the outcome by the `vault` rules: the plan file is the repository's copy, the vault gets the rationale, and any active `NOW.md` row is updated or retired.
+5. **Report usage** — before closing, say how much of each model's limit the run used (percent, from the model's usage readout if it has one; otherwise say it can't be read). If a model hit its limit, stop and ask whether to wait; don't schedule a retry unprompted.
+6. **Close** — a blocking finding returns to step 2. Once clean, record the outcome by the `vault` rules: the plan file is the repository's copy, the vault gets the rationale, and any active `NOW.md` row is updated or retired.
 
 ## Completion invariant
 
