@@ -109,7 +109,7 @@ What changed, commit shas, tests run, what could not be done.
 Blocking findings only, each with file and line.
 ```
 
-**Commit authority:** the implementer commits small and feature-scoped and **never pushes**, so the reviewer and the orchestrator can check the same sha range independently.
+**Commit authority:** the implementer commits small and feature-scoped and **never rewrites a commit after handing over**, so the reviewer and the orchestrator can check the same sha range independently. It may push its feature branch and open a PR; anything landing on `main` needs the owner's yes.
 
 ## The loop
 
