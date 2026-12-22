@@ -25,3 +25,10 @@ A tool is listed only when marked. Listing every script is noise: Storio alone h
 2. Skill, Claude manifest and README entries. Acceptance: it runs in Claude Code and in Codex.
 3. Mark `verify`, `preflight`, `mutate` and `apk-report` on `reis-cities` `feat/pilot-tools`. Acceptance: all four are listed from another worktree.
 4. Shared rule: check the viewer first, mark every new tool.
+
+## Result
+- Steps 1 to 4 done. Markers are in `reis-cities` on `feat/pilot-tools`, local.
+- Tests: 6 pass. Five mutations, each caught.
+- `/tool-viewer` ran in Claude Code 2.1.356 from another REIS worktree and listed all four tools.
+- Codex 0.179.0 discovers the skill, but the run stopped on the account's usage limit, so its output and how it opens interactively are unchecked.
+- Not independently reviewed. No version bump or release.
