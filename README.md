@@ -35,6 +35,7 @@ Restart the harness afterwards (Claude Code requires it).
 |---|---|
 | `vault` skill | Automatically, when a session touches the vault |
 | `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
+| `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
 | `/verify [plan or task]` | When an agent has finished work and evidence still needs checking |
@@ -222,6 +223,7 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 ```
 ├── skills/vault/SKILL.md                    # the skill (all four harnesses)
 ├── skills/motion-pipeline/SKILL.md          # UI motion workflow (needs the emil plugin)
+├── skills/tool-viewer/                      # lists the marked tools of a repo
 ├── commands/now.md, retire.md, delegate.md, verify.md  # slash commands
 ├── docs/plans/                              # plan files the loop writes
 ├── package.json                             # pi package manifest
