@@ -6,6 +6,6 @@
     "name": "hwindo"
   },
   "keywords": ["obsidian", "vault", "knowledge-management", "adr"],
-  "skills": ["./skills/vault"],
+  "skills": ["./skills/vault", "./skills/motion-pipeline"],
   "commands": ["./commands/now.md", "./commands/retire.md", "./commands/delegate.md", "./commands/verify.md"]
 }
