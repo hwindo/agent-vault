@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const viewer = fileURLToPath(new URL('../skills/tool-viewer/tool-viewer.mjs', import.meta.url))
+const root = mkdtempSync(join(tmpdir(), 'tool-viewer-'))
+after(() => rmSync(root, { recursive: true, force: true }))
+
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' })
+const view = dir => spawnSync(process.execPath, [viewer, dir], { encoding: 'utf8' })
+const repo = (name, files) => {
+  const dir = join(root, name)
+  mkdirSync(dir, { recursive: true })
+  git(dir, 'init', '-q', '-b', 'main')
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text)
+  git(dir, 'add', '.')
+  git(dir, 'commit', '-qm', 'x')
+  return dir
+}
+
+const app = repo('ws/app', {
+  'verify.sh': '#!/bin/sh\n# @tool pnpm verify | Runs the tests | Replaces: starting servers by hand\n',
+  'broken.sh': '# @tool pnpm broken\n',
+  'plain.sh': 'echo "@tool not a marker | x | Replaces: y"\n',
+  'README.md': '# @tool pnpm docs | Example only | Replaces: nothing\n',
+  '.gitignore': 'ignored.sh\n',
+})
+const other = join(root, 'app-other')
+git(app, 'worktree', 'add', '-q', '-b', 'feat/other', other)
+writeFileSync(join(other, 'new.mjs'), '// @tool node new.mjs | Checks the machine | Replaces: checking by hand\n')
+writeFileSync(join(app, 'ignored.sh'), '# @tool ignored | x | Replaces: y\n')
+
+test('lists a marked tool once, without noise', () => {
+  const { stdout, status } = view(app)
+  assert.equal(status, 0)
+  assert.match(stdout, /^app: 2 tools$/m)
+  assert.equal(stdout.match(/pnpm verify/g).length, 1)
+  assert.match(stdout, /Runs the tests\n +replaces: starting servers by hand/)
+  assert.doesNotMatch(stdout, /not a marker|pnpm docs|ignored/)
+})
+
+test('says where a tool lives when this worktree lacks it', () => {
+  assert.match(view(app).stdout, /node new\.mjs[^]*not on this branch, see feat\/other in .*app-other/)
+  assert.doesNotMatch(view(other).stdout, /not on this branch/)
+})
+
+test('works from a subfolder', () => {
+  mkdirSync(join(app, 'sub'))
+  assert.match(view(join(app, 'sub')).stdout, /pnpm verify/)
+})
+
+test('reports an incomplete marker', () => {
+  assert.match(view(app).stdout, /incomplete marker: broken\.sh:1/)
+})
+
+test('lists each repo in a workspace folder once', () => {
+  repo('ws/empty', { 'a.txt': 'a' })
+  const { stdout } = view(join(root, 'ws'))
+  assert.match(stdout, /^app: 2 tools$/m)
+  assert.match(stdout, /^empty: no marked tools/m)
+})
+
+test('fails clearly when there is no repo', () => {
+  mkdirSync(join(root, 'none'))
+  const { status, stderr } = view(join(root, 'none'))
+  assert.equal(status, 2)
+  assert.match(stderr, /No git repository/)
+})
