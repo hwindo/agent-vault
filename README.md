@@ -8,14 +8,14 @@ The vault holds the **why**: intent, rejected options, unresolved questions, tra
 
 ```bash
 # pi
-pi install git:github.com/hwindo/agent-vault@v0.4.1
+pi install git:github.com/hwindo/agent-vault@v0.5.0
 
 # Claude Code
 claude plugin marketplace add hwindo/agent-vault
 claude plugin install agent-vault@agent-vault
 
 # Codex
-codex plugin marketplace add hwindo/agent-vault --ref v0.4.1
+codex plugin marketplace add hwindo/agent-vault --ref v0.5.0
 codex plugin add agent-vault@agent-vault
 
 # opencode — no package manager for skills, so link a checkout
@@ -34,17 +34,24 @@ Restart the harness afterwards (Claude Code requires it).
 | Resource | Loads |
 |---|---|
 | `vault` skill | Automatically, when a session touches the vault |
+| `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
 | `/verify [plan or task]` | When an agent has finished work and evidence still needs checking |
 | `/delegate [plan=· implement=· review=] <task>` | When you invoke it |
 
-Codex ships the skill; the commands are Claude Code, pi, and opencode slash commands. In Codex, describe what you want and the same instructions come from the skill.
+Codex ships the skills; the commands are Claude Code, pi, and opencode slash commands. In Codex, describe what you want and the same instructions come from the skill.
 
 ## Prerequisites
 
 - **Cross-harness roles need Herdr**, the terminal multiplexer these agents run in. Assigning a role to `claude:*` or `codex:*` starts that agent in a sibling Herdr pane, so the session must run inside Herdr (`HERDR_ENV=1`). Otherwise assign the roles to `pi` actors, which run in the current session.
 - `pi:<model>` roles need the shipped `subagent` extension for an isolated context; without it they run inline.
+- `motion-pipeline` calls Emil Kowalski's skills by their Claude Code names (`emil:animate` and so on), so install that plugin for every project:
+
+  ```bash
+  claude plugin marketplace add emilkowalski/skills
+  claude plugin install emil@emilkowalski --scope user
+  ```
 - A vault layout described under [Configuration](#configuration).
 
 ## Quick start
@@ -214,6 +221,7 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 
 ```
 ├── skills/vault/SKILL.md                    # the skill (all four harnesses)
+├── skills/motion-pipeline/SKILL.md          # UI motion workflow (needs the emil plugin)
 ├── commands/now.md, retire.md, delegate.md, verify.md  # slash commands
 ├── docs/plans/                              # plan files the loop writes
 ├── package.json                             # pi package manifest
@@ -235,10 +243,10 @@ The delegation loop assumes the repository keeps plans in `docs/plans/`. Change 
 pi, Claude Code, and Codex pin a ref, so an update means repointing it; opencode follows the checkout it is linked to, so it moves on `git pull`:
 
 ```bash
-pi install git:github.com/hwindo/agent-vault@v0.4.1
+pi install git:github.com/hwindo/agent-vault@v0.5.0
 claude plugin update agent-vault@agent-vault          # after the marketplace refreshes
 codex plugin marketplace remove agent-vault           # Codex will not cross a ref in place
-codex plugin marketplace add hwindo/agent-vault --ref v0.4.1
+codex plugin marketplace add hwindo/agent-vault --ref v0.5.0
 codex plugin add agent-vault@agent-vault
 ```
 

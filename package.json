@@ -1,6 +1,6 @@
 {
   "name": "agent-vault",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Obsidian knowledge vault workflow and plan/implement/review delegation loop for pi, Claude Code, Codex, and opencode.",
   "keywords": ["pi-package", "obsidian", "vault", "agent-skills"],
   "pi": {
