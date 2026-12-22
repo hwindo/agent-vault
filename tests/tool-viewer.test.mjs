@@ -44,8 +44,8 @@ test('lists a marked tool once, without noise', () => {
 })
 
 test('says where a tool lives when this worktree lacks it', () => {
-  assert.match(view(app).stdout, /node new\.mjs[^]*not on this branch, see feat\/other in .*app-other/)
-  assert.doesNotMatch(view(other).stdout, /not on this branch/)
+  assert.match(view(app).stdout, /node new\.mjs[^]*not marked on this branch, see feat\/other in .*app-other/)
+  assert.doesNotMatch(view(other).stdout, /not marked on this branch/)
 })
 
 test('works from a subfolder', () => {

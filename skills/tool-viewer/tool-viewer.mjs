@@ -39,7 +39,7 @@ function show(top) {
   console.log(tools.size ? `${name}: ${tools.size} tool${tools.size > 1 ? 's' : ''}` : `${name}: no marked tools`)
   for (const { command, purpose, replaces, tree } of tools.values()) {
     console.log(`\n  ${command}\n      ${purpose}\n      replaces: ${replaces}`)
-    if (tree.path !== top) console.log(`      not on this branch, see ${tree.branch} in ${tree.path}`)
+    if (tree.path !== top) console.log(`      not marked on this branch, see ${tree.branch} in ${tree.path}`)
   }
   for (const problem of problems) console.log(`\n  ! ${problem}`)
   console.log()

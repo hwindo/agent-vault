@@ -12,7 +12,7 @@ node <this skill's folder>/tool-viewer.mjs
 ```
 
 - **Asked to see the tools:** repeat the full output in a code block in your reply, with nothing left out. Then stop.
-- **About to do repeatable work:** if a listed tool covers it, run that tool. If it lives on another branch, say so and name the branch.
+- **About to do repeatable work:** if a listed tool covers it, run that tool. If it is marked only on another branch, check whether this branch has it before running it, and name the branch if not.
 
 ## Add a tool
 
