@@ -47,11 +47,16 @@ Codex ships the skills; the commands are Claude Code, pi, and opencode slash com
 
 - **Cross-harness roles need Herdr**, the terminal multiplexer these agents run in. Assigning a role to `claude:*` or `codex:*` starts that agent in a sibling Herdr pane, so the session must run inside Herdr (`HERDR_ENV=1`). Otherwise assign the roles to `pi` actors, which run in the current session.
 - `pi:<model>` roles need the shipped `subagent` extension for an isolated context; without it they run inline.
-- `motion-pipeline` calls Emil Kowalski's skills by their Claude Code names (`emil:animate` and so on), so install that plugin for every project:
+- `motion-pipeline` calls Emil Kowalski's skills by name (`emil:animate` and so on), so install that plugin for every project:
 
   ```bash
+  # Claude Code
   claude plugin marketplace add emilkowalski/skills
   claude plugin install emil@emilkowalski --scope user
+
+  # Codex
+  codex plugin marketplace add emilkowalski/skills
+  codex plugin add emil@emilkowalski
   ```
 - A vault layout described under [Configuration](#configuration).
 
