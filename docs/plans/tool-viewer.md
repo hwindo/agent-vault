@@ -36,3 +36,4 @@ A tool is listed only when marked. Listing every script is noise: Storio alone h
 ## Review
 - Codex, 2026-12-23, at `1f7eab8`: changes needed. Five bugs (pipes in a command, newlines in file names, newlines in worktree paths, submodules, an empty marker) and three surviving mutations (workspace deduplication, binary files, deleted worktrees). All addressed in the next commit, with a test for each.
 - Codex 0.179.0 also ran the skill and printed the right list.
+- Codex, second pass at `9fc310a`: earlier bugs confirmed fixed. Two new bugs (Windows line endings, a blank description) and two surviving mutations (binary files, newline in a reported file name). All addressed in the next commit, with tests.

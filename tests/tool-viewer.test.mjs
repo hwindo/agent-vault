@@ -86,6 +86,8 @@ test('skips binary files and Markdown in any case', () => {
   const marker = '# @tool x | y | Replaces: z\n'
   const dir = repo('skips', { 'a.bin': `\0\n${marker}`, 'A.MD': marker })
   assert.match(view(dir).stdout, /^skips: no marked tools\n\n$/)
+  writeFileSync(join(dir, 'b.sh'), '# @tool\n')
+  assert.match(view(dir).stdout, /! incomplete marker: b\.sh:1/)
 })
 
 test('ignores a worktree whose folder is gone', () => {
@@ -101,6 +103,8 @@ test('handles newlines in file and worktree names', () => {
   git(dir, 'worktree', 'add', '-q', '-b', 'linked', linked)
   writeFileSync(join(linked, 'b.sh'), '# @tool two | x | Replaces: y\n')
   assert.match(view(dir).stdout, /^lines: 2 tools$/m)
+  writeFileSync(join(dir, 'new\nfile.sh'), '# @tool\n')
+  assert.match(view(dir).stdout, /incomplete marker: new\nfile\.sh:1/)
 })
 
 test('works inside a submodule', () => {
@@ -108,4 +112,13 @@ test('works inside a submodule', () => {
   git(dir, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', app, 'sub')
   assert.match(view(join(dir, 'sub')).stdout, /^sub: 1 tool$[^]*pnpm verify/m)
   assert.doesNotMatch(view(join(dir, 'sub')).stdout, /not marked on this branch/)
+})
+
+test('reads files with Windows line endings', () => {
+  const dir = repo('crlf', { 'a.sh': '# @tool one | x | Replaces: y\r\n', 'b.sh': '# @tool\r\n' })
+  assert.match(view(dir).stdout, /^crlf: 1 tool\n\n  one\n +x\n +replaces: y\n\n  ! incomplete marker: b\.sh:1 /)
+})
+
+test('reports a blank description', () => {
+  assert.match(view(repo('blank', { 'a.sh': '# @tool one |   | Replaces: y\n' })).stdout, /^blank: no marked tools\n\n  ! incomplete marker: a\.sh:1/)
 })

@@ -28,9 +28,9 @@ function worktrees(dir) {
 function markers(tree) {
   const { status, stdout, stderr } = git(tree.path, 'grep', '-nIz', '--untracked', '--no-color', '-E', MARKER, '--', ':(exclude,icase)*.md')
   if (status > 1) return [{ problem: `could not search ${tree.path}: ${stderr.trim()}` }]
-  return [...stdout.matchAll(/([^\0]+)\0(\d+)\0(.*)\n/g)].map(([, file, line, text]) => {
+  return [...stdout.matchAll(/([^\0]+)\0(\d+)\0([^\n]*)\n/g)].map(([, file, line, text]) => {
     // The command may itself contain " | ", so the purpose is the last part before "Replaces:".
-    const parts = text.match(/@tool\s+(\S.*) \| (.+?) \| replaces:\s*(\S.*)$/i)
+    const parts = text.trim().match(/@tool\s+(\S.*) \| (\S.*?) \| replaces:\s*(\S.*)$/i)
     if (!parts) return { problem: `incomplete marker: ${file}:${line} (${tree.branch})` }
     const [command, purpose, replaces] = parts.slice(1).map(part => part.trim())
     return { command, purpose, replaces }
