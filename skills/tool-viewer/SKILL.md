@@ -8,7 +8,7 @@ description: List the deterministic tools a repo already has. Use when asked whi
 Run the script in this skill's own folder, from the project you are working in:
 
 ```bash
-node <this skill's folder>/tool-viewer.mjs
+node "<this skill's folder>/tool-viewer.mjs"
 ```
 
 - **Asked to see the tools:** repeat the full output in a code block in your reply, with nothing left out. Then stop.

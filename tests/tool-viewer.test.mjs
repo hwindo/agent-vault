@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const viewer = fileURLToPath(new URL('../skills/tool-viewer/tool-viewer.mjs', import.meta.url))
-const root = mkdtempSync(join(tmpdir(), 'tool-viewer-'))
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'tool-viewer-')))
 after(() => rmSync(root, { recursive: true, force: true }))
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' })
@@ -59,9 +59,11 @@ test('reports an incomplete marker', () => {
 
 test('lists each repo in a workspace folder once', () => {
   repo('ws/empty', { 'a.txt': 'a' })
+  git(app, 'worktree', 'add', '-q', '-b', 'feat/beside', join(root, 'ws/app-beside'))
   const { stdout } = view(join(root, 'ws'))
   assert.match(stdout, /^app: 2 tools$/m)
   assert.match(stdout, /^empty: no marked tools/m)
+  assert.equal(stdout.match(/^\S.*:/gm).length, 2)
 })
 
 test('fails clearly when there is no repo', () => {
@@ -69,4 +71,41 @@ test('fails clearly when there is no repo', () => {
   const { status, stderr } = view(join(root, 'none'))
   assert.equal(status, 2)
   assert.match(stderr, /No git repository/)
+})
+
+test('keeps pipes in the command and in the replaced work', () => {
+  const dir = repo('pipes', { 'a.sh': '# @tool cat x | sort | Sorts output | Replaces: sort | uniq by hand\n' })
+  assert.match(view(dir).stdout, /  cat x \| sort\n +Sorts output\n +replaces: sort \| uniq by hand/)
+})
+
+test('reports a marker with nothing after it', () => {
+  assert.match(view(repo('bare', { 'a.sh': '# @tool\n' })).stdout, /incomplete marker: a\.sh:1/)
+})
+
+test('skips binary files and Markdown in any case', () => {
+  const marker = '# @tool x | y | Replaces: z\n'
+  const dir = repo('skips', { 'a.bin': `\0\n${marker}`, 'A.MD': marker })
+  assert.match(view(dir).stdout, /^skips: no marked tools\n\n$/)
+})
+
+test('ignores a worktree whose folder is gone', () => {
+  const dir = repo('gone', { 'a.txt': 'a' })
+  git(dir, 'worktree', 'add', '-q', '-b', 'old', join(root, 'gone-old'))
+  rmSync(join(root, 'gone-old'), { recursive: true })
+  assert.match(view(dir).stdout, /^gone: no marked tools\n\n$/)
+})
+
+test('handles newlines in file and worktree names', () => {
+  const dir = repo('lines', { 'new\nfile.sh': '# @tool one | x | Replaces: y\n' })
+  const linked = join(root, 'new\ntree')
+  git(dir, 'worktree', 'add', '-q', '-b', 'linked', linked)
+  writeFileSync(join(linked, 'b.sh'), '# @tool two | x | Replaces: y\n')
+  assert.match(view(dir).stdout, /^lines: 2 tools$/m)
+})
+
+test('works inside a submodule', () => {
+  const dir = repo('parent', { 'a.txt': 'a' })
+  git(dir, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', app, 'sub')
+  assert.match(view(join(dir, 'sub')).stdout, /^sub: 1 tool$[^]*pnpm verify/m)
+  assert.doesNotMatch(view(join(dir, 'sub')).stdout, /not marked on this branch/)
 })

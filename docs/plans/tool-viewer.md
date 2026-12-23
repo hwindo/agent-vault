@@ -32,3 +32,7 @@ A tool is listed only when marked. Listing every script is noise: Storio alone h
 - `/tool-viewer` ran in Claude Code 2.1.356 from another REIS worktree and listed all four tools.
 - Codex 0.179.0 discovers the skill, but the run stopped on the account's usage limit, so its output and how it opens interactively are unchecked.
 - Not independently reviewed. No version bump or release.
+
+## Review
+- Codex, 2026-12-23, at `1f7eab8`: changes needed. Five bugs (pipes in a command, newlines in file names, newlines in worktree paths, submodules, an empty marker) and three surviving mutations (workspace deduplication, binary files, deleted worktrees). All addressed in the next commit, with a test for each.
+- Codex 0.179.0 also ran the skill and printed the right list.

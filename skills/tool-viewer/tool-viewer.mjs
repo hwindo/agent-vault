@@ -5,24 +5,35 @@ import { readdirSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 
 const git = (cwd, ...args) => spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-const MARKER = '^[[:space:]]*(#|//)[[:space:]]*@tool[[:space:]]'
+const MARKER = '^[[:space:]]*(#|//)[[:space:]]*@tool([[:space:]]|$)'
+
+const toplevel = dir => git(dir, 'rev-parse', '--show-toplevel').stdout?.replace(/\n$/, '')
 
 function worktrees(dir) {
-  return git(dir, 'worktree', 'list', '--porcelain').stdout.trim().split('\n\n').map(block => ({
-    path: block.match(/^worktree (.*)$/m)[1],
-    branch: block.match(/^branch refs\/heads\/(.*)$/m)?.[1] ?? 'a detached checkout',
-    skip: /^(bare|prunable)/m.test(block),
-  })).filter(tree => !tree.skip)
+  const top = toplevel(dir)
+  const trees = git(dir, 'worktree', 'list', '--porcelain', '-z').stdout.split('\0\0').filter(Boolean).map(block => {
+    const fields = block.split('\0')
+    const value = key => fields.find(field => field.startsWith(`${key} `))?.slice(key.length + 1)
+    return {
+      path: value('worktree'),
+      branch: value('branch')?.replace('refs/heads/', '') ?? 'a detached checkout',
+      skip: fields.some(field => /^(bare|prunable)/.test(field)),
+    }
+  })
+  // In a submodule, git reports its internal .git/modules folder as the main worktree.
+  if (!trees.some(tree => tree.path === top)) trees[0].path = top
+  return trees.filter(tree => !tree.skip)
 }
 
 function markers(tree) {
-  const { status, stdout, stderr } = git(tree.path, 'grep', '-nIz', '--untracked', '--no-color', '-E', MARKER, '--', ':!*.md')
+  const { status, stdout, stderr } = git(tree.path, 'grep', '-nIz', '--untracked', '--no-color', '-E', MARKER, '--', ':(exclude,icase)*.md')
   if (status > 1) return [{ problem: `could not search ${tree.path}: ${stderr.trim()}` }]
-  return stdout.split('\n').filter(Boolean).map(row => {
-    const [file, line, text] = row.split('\0')
-    const [command, purpose, replaces] = text.replace(/^.*?@tool\s+/, '').split(' | ').map(part => part.trim())
-    if (!command || !purpose || !/^replaces:\s*\S/i.test(replaces ?? '')) return { problem: `incomplete marker: ${file}:${line} (${tree.branch})` }
-    return { command, purpose, replaces: replaces.replace(/^replaces:\s*/i, '') }
+  return [...stdout.matchAll(/([^\0]+)\0(\d+)\0(.*)\n/g)].map(([, file, line, text]) => {
+    // The command may itself contain " | ", so the purpose is the last part before "Replaces:".
+    const parts = text.match(/@tool\s+(\S.*) \| (.+?) \| replaces:\s*(\S.*)$/i)
+    if (!parts) return { problem: `incomplete marker: ${file}:${line} (${tree.branch})` }
+    const [command, purpose, replaces] = parts.slice(1).map(part => part.trim())
+    return { command, purpose, replaces }
   })
 }
 
@@ -46,7 +57,6 @@ function show(top) {
 }
 
 const dir = resolve(process.argv[2] ?? '.')
-const toplevel = path => git(path, 'rev-parse', '--show-toplevel').stdout?.trim()
 let repos = [toplevel(dir)].filter(Boolean)
 if (!repos.length) {
   let folders = []
