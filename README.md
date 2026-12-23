@@ -8,14 +8,14 @@ The vault holds the **why**: intent, rejected options, unresolved questions, tra
 
 ```bash
 # pi
-pi install git:github.com/hwindo/agent-vault@v0.6.0
+pi install git:github.com/hwindo/agent-vault@v0.6.1
 
 # Claude Code
 claude plugin marketplace add hwindo/agent-vault
 claude plugin install agent-vault@agent-vault
 
 # Codex
-codex plugin marketplace add hwindo/agent-vault --ref v0.6.0
+codex plugin marketplace add hwindo/agent-vault --ref v0.6.1
 codex plugin add agent-vault@agent-vault
 
 # opencode — no package manager for skills, so link a checkout
@@ -250,10 +250,10 @@ The delegation loop assumes the repository keeps plans in `docs/plans/`. Change 
 pi, Claude Code, and Codex pin a ref, so an update means repointing it; opencode follows the checkout it is linked to, so it moves on `git pull`:
 
 ```bash
-pi install git:github.com/hwindo/agent-vault@v0.6.0
+pi install git:github.com/hwindo/agent-vault@v0.6.1
 claude plugin update agent-vault@agent-vault          # after the marketplace refreshes
 codex plugin marketplace remove agent-vault           # Codex will not cross a ref in place
-codex plugin marketplace add hwindo/agent-vault --ref v0.6.0
+codex plugin marketplace add hwindo/agent-vault --ref v0.6.1
 codex plugin add agent-vault@agent-vault
 ```
 
