@@ -8,14 +8,14 @@ The vault holds the **why**: intent, rejected options, unresolved questions, tra
 
 ```bash
 # pi
-pi install git:github.com/hwindo/agent-vault@v0.6.1
+pi install git:github.com/hwindo/agent-vault@v0.7.0
 
 # Claude Code
 claude plugin marketplace add hwindo/agent-vault
 claude plugin install agent-vault@agent-vault
 
 # Codex
-codex plugin marketplace add hwindo/agent-vault --ref v0.6.1
+codex plugin marketplace add hwindo/agent-vault --ref v0.7.0
 codex plugin add agent-vault@agent-vault
 
 # opencode — no package manager for skills, so link a checkout
@@ -36,6 +36,7 @@ Restart the harness afterwards (Claude Code requires it).
 | `vault` skill | Automatically, when a session touches the vault |
 | `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
 | `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
+| `english-coach` skill | When you ask to set it up or review your English, or on any prompt once you turn coaching on |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
 | `/verify [plan or task]` | When an agent has finished work and evidence still needs checking |
@@ -223,12 +224,19 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 
 `NOW.md` is a focus board, not a task list or a log: it keeps only active work, a decision deadline, or a blocker that changes what happens next.
 
+## English coach
+
+Corrects the English in your prompts at the end of a reply, and counts repeated mistakes. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
+
+It works with either store on its own; the vault layout below is not needed.
+
 ## Layout
 
 ```
 ├── skills/vault/SKILL.md                    # the skill (all four harnesses)
 ├── skills/motion-pipeline/SKILL.md          # UI motion workflow (needs the emil plugin)
 ├── skills/tool-viewer/                      # lists the marked tools of a repo
+├── skills/english-coach/                    # corrects and remembers English mistakes
 ├── commands/now.md, retire.md, delegate.md, verify.md  # slash commands
 ├── docs/plans/                              # plan files the loop writes
 ├── package.json                             # pi package manifest
@@ -250,10 +258,10 @@ The delegation loop assumes the repository keeps plans in `docs/plans/`. Change 
 pi, Claude Code, and Codex pin a ref, so an update means repointing it; opencode follows the checkout it is linked to, so it moves on `git pull`:
 
 ```bash
-pi install git:github.com/hwindo/agent-vault@v0.6.1
+pi install git:github.com/hwindo/agent-vault@v0.7.0
 claude plugin update agent-vault@agent-vault          # after the marketplace refreshes
 codex plugin marketplace remove agent-vault           # Codex will not cross a ref in place
-codex plugin marketplace add hwindo/agent-vault --ref v0.6.1
+codex plugin marketplace add hwindo/agent-vault --ref v0.7.0
 codex plugin add agent-vault@agent-vault
 ```
 
