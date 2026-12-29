@@ -50,8 +50,7 @@ function trees(root) {
   const starts = top ? [top] : readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => join(root, entry.name))
   const paths = new Set()
   for (const start of starts) {
-    const { status, stdout } = git(start, 'worktree', 'list', '--porcelain', '-z')
-    if (status) continue
+    const { stdout } = git(start, 'worktree', 'list', '--porcelain', '-z')
     for (const block of stdout.split('\0\0').filter(Boolean)) {
       const fields = block.split('\0')
       if (!fields.some(field => /^(bare|prunable)/.test(field))) paths.add(fields[0].slice('worktree '.length))
