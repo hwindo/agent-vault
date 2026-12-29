@@ -1,14 +1,21 @@
 #!/usr/bin/env node
 // agent-status.mjs [dir] [--all]. Read-only: what each agent is doing and what work is saved.
 import { spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { readdirSync, realpathSync, statSync } from 'node:fs'
 import { basename, join, resolve, sep } from 'node:path'
 
-const run = (command, args) => spawnSync(command, args, { encoding: 'utf8', timeout: 10000, maxBuffer: 64 * 1024 * 1024 })
+// Without optional locks, git status leaves the index alone while other agents work.
+const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0' }
+const run = (command, args) => spawnSync(command, args, { encoding: 'utf8', timeout: 10000, maxBuffer: 64 * 1024 * 1024, env })
 const git = (cwd, ...args) => run('git', ['-C', cwd, ...args])
 const args = process.argv.slice(2)
 const all = args.includes('--all')
-const dir = resolve(args.find(arg => !arg.startsWith('--')) ?? '.')
+const given = resolve(args.find(arg => !arg.startsWith('--')) ?? '.')
+if (!statSync(given, { throwIfNoEntry: false })?.isDirectory()) {
+  console.error(`agent-status: no such folder: ${given}`)
+  process.exit(1)
+}
+const dir = realpathSync(given)
 const DAY = 86400000
 
 function age(ms) {
@@ -53,7 +60,7 @@ function trees(root) {
     // Without an upstream, count what no remote branch has.
     const upstream = git(path, 'rev-list', '--count', '@{u}..HEAD')
     const unpushed = Number((upstream.status ? git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes') : upstream).stdout.trim())
-    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject: subject ?? 'no commits', unsaved, unpushed }
+    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject, unsaved, unpushed }
   }).sort((a, b) => b.when - a.when)
 }
 
@@ -75,6 +82,6 @@ console.log('\nWork')
 if (!work.length) console.log('  no git repository here or directly inside')
 for (const { path, branch, when, hash, subject, unsaved, unpushed } of recent) {
   const state = [unsaved && `${unsaved} unsaved`, unpushed && `${unpushed} not pushed`].filter(Boolean).join(', ') || 'all saved and pushed'
-  console.log(`  ${basename(path)}  ${branch}  ${state}\n      ${age(when)} ago  ${hash ?? ''} ${short(subject, 80)}`)
+  console.log(`  ${basename(path)}  ${branch}  ${state}\n      ${hash ? `${age(when)} ago  ${hash} ${short(subject, 80)}` : 'no commits yet'}`)
 }
 if (work.length > recent.length) console.log(`  ${work.length - recent.length} more with nothing new today (--all shows them)`)
