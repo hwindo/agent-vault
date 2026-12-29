@@ -142,12 +142,23 @@ test('hides quiet worktrees unless asked, newest first', () => {
   assert.match(stdout, /1 more with nothing new today/)
   const everything = show([project, '--all']).stdout
   assert.match(everything, /app-quiet +feat\/quiet +all saved and pushed\n +\d+d ago +[0-9a-f]{7,} calm/)
-  assert.ok(everything.indexOf('app-other') < everything.indexOf('app-quiet'))
+  const ages = [...show([project, '--all']).stdout.matchAll(/^ {6}(\d+)([mhd]).* ago/gm)].map(([, n, unit]) => n * { m: 1, h: 60, d: 1440 }[unit])
+  assert.ok(ages.length > 3)
+  assert.deepEqual(ages, [...ages].sort((a, b) => a - b))
   assert.match(everything, /app-loose +detached/)
 })
 
 test('never calls an unreadable worktree saved', () => {
   assert.match(show([project]).stdout, /app-locked +! git cannot read this folder/)
+})
+
+test('never calls work pushed when git cannot count it', () => {
+  const damaged = join(root, 'damaged')
+  git(root, 'clone', '-q', '-b', 'main', remote, damaged)
+  const refs = join(damaged, '.git', 'refs', 'remotes', 'origin')
+  mkdirSync(refs, { recursive: true })
+  writeFileSync(join(refs, 'broken'), `${'1'.repeat(40)}\n`)
+  assert.match(show([damaged]).stdout, /damaged +! git cannot read/)
 })
 
 test('keeps spaces at the end of a folder name', () => {
@@ -167,12 +178,14 @@ test('says when there are no agents or repositories', () => {
 test('still shows the work when hc answers with nonsense', () => {
   const odd = join(root, 'odd')
   mkdirSync(odd)
-  writeFileSync(join(odd, 'hc'), '#!/bin/sh\necho nonsense\n')
-  chmodSync(join(odd, 'hc'), 0o755)
-  const { stdout, status } = show([project], `${odd}${delimiter}${process.env.PATH}`)
-  assert.equal(status, 0)
-  assert.match(stdout, /not available/)
-  assert.match(stdout, /feat\/x/)
+  for (const answer of ['nonsense', '{"terminals":{}}']) {
+    writeFileSync(join(odd, 'hc'), `#!/bin/sh\necho '${answer}'\n`)
+    chmodSync(join(odd, 'hc'), 0o755)
+    const { stdout, status } = show([project], `${odd}${delimiter}${process.env.PATH}`)
+    assert.equal(status, 0)
+    assert.match(stdout, /not available/)
+    assert.match(stdout, /feat\/x/)
+  }
 })
 
 test('keeps showing old work until it is pushed', () => {

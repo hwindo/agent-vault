@@ -32,7 +32,7 @@ function hc(...args) {
 
 function agents(roots) {
   const list = hc('ls')
-  if (!list?.terminals) return { problem: 'agent panes: not available (hc did not answer)' }
+  if (!Array.isArray(list?.terminals)) return { problem: 'agent panes: not available (hc did not answer)' }
   const rows = []
   let elsewhere = 0
   for (const { address, agent, cwd } of list.terminals) {
@@ -61,8 +61,11 @@ function trees(root) {
     const changes = git(path, 'status', '--porcelain', '--untracked-files=normal')
     const unsaved = changes.stdout.split('\n').filter(Boolean).length
     // Pushed means some remote branch has it, as of the last fetch.
-    const unpushed = Number(git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim())
-    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject, unsaved, unpushed, unreadable: changes.status !== 0 }
+    const ahead = git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes')
+    const unpushed = Number(ahead.stdout.trim())
+    // Counting also fails before the first commit, which is not a problem.
+    const unreadable = changes.status !== 0 || (hash !== undefined && ahead.status !== 0)
+    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject, unsaved, unpushed, unreadable }
   }).sort((a, b) => b.when - a.when)
 }
 
