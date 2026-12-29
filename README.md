@@ -36,6 +36,7 @@ Restart the harness afterwards (Claude Code requires it).
 | `vault` skill | Automatically, when a session touches the vault |
 | `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
 | `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
+| `english-coach` skill | When you ask to set it up or review your English, or on any prompt once you turn coaching on |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
 | `/verify [plan or task]` | When an agent has finished work and evidence still needs checking |
@@ -223,12 +224,19 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 
 `NOW.md` is a focus board, not a task list or a log: it keeps only active work, a decision deadline, or a blocker that changes what happens next.
 
+## English coach
+
+Corrects the English in your prompts at the end of a reply, and counts repeated mistakes. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
+
+It works with either store on its own; the vault layout below is not needed.
+
 ## Layout
 
 ```
 ├── skills/vault/SKILL.md                    # the skill (all four harnesses)
 ├── skills/motion-pipeline/SKILL.md          # UI motion workflow (needs the emil plugin)
 ├── skills/tool-viewer/                      # lists the marked tools of a repo
+├── skills/english-coach/                    # corrects and remembers English mistakes
 ├── commands/now.md, retire.md, delegate.md, verify.md  # slash commands
 ├── docs/plans/                              # plan files the loop writes
 ├── package.json                             # pi package manifest
