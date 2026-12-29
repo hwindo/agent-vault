@@ -25,25 +25,28 @@ function age(ms) {
 const inside = (path, parent) => path === parent || path?.startsWith(parent + sep)
 const short = (text, length) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
 
-function agents(root) {
-  const list = run('hc', ['ls', '--json'])
-  if (list.error || list.status) return { problem: 'agent panes: not available (hc did not answer)' }
+function hc(...args) {
+  const { status, stdout } = run('hc', [...args, '--json'])
+  try { return status === 0 ? JSON.parse(stdout) : undefined } catch { return undefined }
+}
+
+function agents(roots) {
+  const list = hc('ls')
+  if (!list?.terminals) return { problem: 'agent panes: not available (hc did not answer)' }
   const rows = []
   let elsewhere = 0
-  for (const { address, agent, cwd } of JSON.parse(list.stdout).terminals) {
-    const detail = run('hc', ['get', address, '--json'])
-    if (detail.status) continue
-    const { title, status, status_ms: since, foreground } = JSON.parse(detail.stdout)
+  for (const { address, agent, cwd } of list.terminals) {
+    const { title, status, status_ms: since, foreground } = hc('get', address) ?? {}
     // Plain shells have no agent status.
     if (!status?.state) continue
-    if (!all && !inside(cwd, root) && !inside(foreground?.cwd, root)) { elsewhere++; continue }
+    if (!all && !roots.some(root => inside(cwd, root) || inside(foreground?.cwd, root))) { elsewhere++; continue }
     rows.push({ address, agent, state: status.state, since, title: title ?? '', message: status.msg ?? '' })
   }
   return { rows, elsewhere }
 }
 
 function trees(root) {
-  const top = git(root, 'rev-parse', '--show-toplevel').stdout?.trim()
+  const top = git(root, 'rev-parse', '--show-toplevel').stdout?.replace(/\n$/, '')
   const starts = top ? [top] : readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => join(root, entry.name))
   const paths = new Set()
   for (const start of starts) {
@@ -56,15 +59,16 @@ function trees(root) {
   }
   return [...paths].map(path => {
     const [when, hash, subject] = git(path, 'log', '-1', '--format=%ct%x00%h%x00%s').stdout.trim().split('\0')
-    const unsaved = git(path, 'status', '--porcelain').stdout.split('\n').filter(Boolean).length
-    // Without an upstream, count what no remote branch has.
-    const upstream = git(path, 'rev-list', '--count', '@{u}..HEAD')
-    const unpushed = Number((upstream.status ? git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes') : upstream).stdout.trim())
-    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject, unsaved, unpushed }
+    const changes = git(path, 'status', '--porcelain', '--untracked-files=normal')
+    const unsaved = changes.stdout.split('\n').filter(Boolean).length
+    // Pushed means some remote branch has it, as of the last fetch.
+    const unpushed = Number(git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim())
+    return { path, branch: git(path, 'branch', '--show-current').stdout.trim() || 'detached', when: Number(when) * 1000, hash, subject, unsaved, unpushed, unreadable: changes.status !== 0 }
   }).sort((a, b) => b.when - a.when)
 }
 
-const { rows, elsewhere, problem } = agents(dir)
+const work = trees(dir)
+const { rows, elsewhere, problem } = agents([dir, ...work.map(tree => tree.path)])
 console.log(all ? 'Agents (all)' : `Agents in ${basename(dir)}`)
 if (problem) console.log(`  ! ${problem}`)
 else if (!rows.length) console.log('  none')
@@ -76,11 +80,11 @@ for (const { address, agent, state, since, title, message } of rows ?? []) {
 
 if (elsewhere) console.log(`  ${elsewhere} more in other folders (--all shows them)`)
 
-const work = trees(dir)
-const recent = work.filter(tree => all || tree.unsaved || tree.unpushed || Date.now() - tree.when < DAY)
+const recent = work.filter(tree => all || tree.unreadable || tree.unsaved || tree.unpushed || Date.now() - tree.when < DAY)
 console.log('\nWork')
 if (!work.length) console.log('  no git repository here or directly inside')
-for (const { path, branch, when, hash, subject, unsaved, unpushed } of recent) {
+for (const { path, branch, when, hash, subject, unsaved, unpushed, unreadable } of recent) {
+  if (unreadable) { console.log(`  ${basename(path)}  ! git cannot read this folder`); continue }
   const state = [unsaved && `${unsaved} unsaved`, unpushed && `${unpushed} not pushed`].filter(Boolean).join(', ') || 'all saved and pushed'
   console.log(`  ${basename(path)}  ${branch}  ${state}\n      ${hash ? `${age(when)} ago  ${hash} ${short(subject, 80)}` : 'no commits yet'}`)
 }

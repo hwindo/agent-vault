@@ -11,7 +11,7 @@ Run the script in this skill's own folder, from the project (or the folder that 
 node "<this skill's folder>/agent-status.mjs" [dir] [--all]
 ```
 
-It only reads: panes through `hc`, work through `git`. `!` marks an agent that has stopped and needs someone. `working` for a long time is not proof of trouble: read its screen with `hc read --lines 0 <pane>` before saying it is stuck.
+It only reads: panes through `hc`, work through `git`. `!` marks an agent that has stopped and needs someone. `working` for a long time is not proof of trouble: read its screen with `hc read --lines 0 <pane>` before saying it is stuck. "Pushed" is as of the last `git fetch`.
 
 Without `hc` it still shows the work. For the older `herdr`, use the `herdr` skill for the panes.
 

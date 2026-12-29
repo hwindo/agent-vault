@@ -43,6 +43,23 @@ const fresh = join(project, 'fresh')
 git(root, 'init', '-q', fresh)
 writeFileSync(join(fresh, 'd'), '1')
 
+// Everything pushed long ago, a commit pushed only to another branch, a detached one, and a locked worktree whose folder is gone.
+const quiet = join(project, 'app-quiet')
+git(app, 'worktree', 'add', '-q', '-b', 'feat/quiet', quiet)
+execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'calm'], { cwd: quiet, env: longAgo })
+git(quiet, 'push', '-q', 'origin', 'feat/quiet')
+const other = join(project, 'app-other')
+git(app, 'worktree', 'add', '-q', '--track', '-b', 'feat/other', other, 'origin/main')
+git(other, 'commit', '-q', '--allow-empty', '-m', 'elsewhere')
+git(other, 'push', '-q', 'origin', 'HEAD:refs/heads/renamed')
+git(app, 'worktree', 'add', '-q', '--detach', join(project, 'app-loose'))
+const locked = join(project, 'app-locked')
+git(app, 'worktree', 'add', '-q', '-b', 'feat/locked', locked)
+git(app, 'worktree', 'lock', locked)
+rmSync(locked, { recursive: true })
+const sibling = join(root, 'sibling')
+git(app, 'worktree', 'add', '-q', '-b', 'feat/sibling', sibling)
+
 // A stand-in for hc that answers from a table.
 const bin = join(root, 'bin')
 mkdirSync(bin)
@@ -55,16 +72,19 @@ const panes = {
   t5: { agent: 'codex', cwd: '/', title: 'Moved', status: { state: 'done' }, status_ms: now, foreground: { cwd: app } },
   t6: { agent: 'codex', cwd: project, title: 'Asking', status: { state: 'blocked' }, status_ms: now },
   t7: { agent: 'codex', cwd: `${project}-old`, title: 'Similar', status: { state: 'idle' }, status_ms: now },
+  t8: { agent: 'codex', cwd: project, broken: true },
+  t9: { agent: 'codex', cwd: sibling, title: 'Beside', status: { state: 'idle' }, status_ms: now + 600000 },
+  t10: { agent: 'codex', cwd: project, title: 'x'.repeat(60), status: { state: 'idle' }, status_ms: now - 3 * 86400000 },
 }
 writeFileSync(join(bin, 'hc'), `#!${process.execPath}
 const panes = ${JSON.stringify(panes)}
 const [command, id] = process.argv.slice(2)
 if (command === 'ls') console.log(JSON.stringify({ terminals: Object.entries(panes).map(([address, { agent, cwd }]) => ({ address, agent, cwd })) }))
-else if (command === 'get') console.log(JSON.stringify(panes[id]))
+else if (command === 'get') console.log(panes[id].broken ? 'not json' : JSON.stringify(panes[id]))
 else process.exit(9)
 `)
 chmodSync(join(bin, 'hc'), 0o755)
-const show = (args, path = `${bin}${delimiter}${process.env.PATH}`) => spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8', env: { ...process.env, PATH: path } })
+const show = (args, path = `${bin}${delimiter}${process.env.PATH}`, cwd = root) => spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8', cwd, env: { ...process.env, PATH: path } })
 
 test('shows this project\'s agents, their age and message', () => {
   const { stdout, status } = show([project])
@@ -87,6 +107,72 @@ test('says what is unsaved and not pushed, once per worktree', () => {
   assert.match(stdout, /app-feature +feat\/x +1 unsaved, 1 not pushed\n.*second/)
   assert.match(stdout, /app +main +all saved and pushed/)
   assert.equal(stdout.match(/feat\/x/g).length, 1)
+})
+
+test('counts agents in every worktree of the project', () => {
+  assert.match(show([app]).stdout, /t9 +codex +idle +0m +Beside/)
+})
+
+test('defaults to the current folder, from anywhere inside the repository', () => {
+  const sub = join(feature, 'sub')
+  mkdirSync(sub, { recursive: true })
+  assert.match(show([], undefined, sub).stdout, /app-feature +feat\/x/)
+})
+
+test('shows days and shortens long titles', () => {
+  assert.match(show([project]).stdout, /t10 +codex +idle +3d +x{49}…\n/)
+})
+
+test('counts work on any remote branch as pushed', () => {
+  assert.match(show([project]).stdout, /app-other +feat\/other +all saved and pushed/)
+})
+
+test('counts every unsaved file, even when git is set to hide new ones', () => {
+  writeFileSync(join(sibling, 'e'), '1')
+  writeFileSync(join(sibling, 'f'), '1')
+  git(app, 'config', 'status.showUntrackedFiles', 'no')
+  const { stdout } = show([sibling])
+  git(app, 'config', '--unset', 'status.showUntrackedFiles')
+  assert.match(stdout, /sibling +feat\/sibling +2 unsaved/)
+})
+
+test('hides quiet worktrees unless asked, newest first', () => {
+  const { stdout } = show([project])
+  assert.doesNotMatch(stdout, /app-quiet/)
+  assert.match(stdout, /1 more with nothing new today/)
+  const everything = show([project, '--all']).stdout
+  assert.match(everything, /app-quiet +feat\/quiet +all saved and pushed\n +\d+d ago +[0-9a-f]{7,} calm/)
+  assert.ok(everything.indexOf('app-other') < everything.indexOf('app-quiet'))
+  assert.match(everything, /app-loose +detached/)
+})
+
+test('never calls an unreadable worktree saved', () => {
+  assert.match(show([project]).stdout, /app-locked +! git cannot read this folder/)
+})
+
+test('keeps spaces at the end of a folder name', () => {
+  const spaced = join(root, 'spaced ')
+  git(root, 'init', '-q', spaced)
+  writeFileSync(join(spaced, 'g'), '1')
+  assert.match(show([spaced]).stdout, /1 unsaved/)
+})
+
+test('says when there are no agents or repositories', () => {
+  const nothing = join(root, 'nothing')
+  mkdirSync(nothing)
+  assert.match(show([nothing]).stdout, /Agents in nothing\n +none\n/)
+  assert.match(show([nothing]).stdout, /no git repository here/)
+})
+
+test('still shows the work when hc answers with nonsense', () => {
+  const odd = join(root, 'odd')
+  mkdirSync(odd)
+  writeFileSync(join(odd, 'hc'), '#!/bin/sh\necho nonsense\n')
+  chmodSync(join(odd, 'hc'), 0o755)
+  const { stdout, status } = show([project], `${odd}${delimiter}${process.env.PATH}`)
+  assert.equal(status, 0)
+  assert.match(stdout, /not available/)
+  assert.match(stdout, /feat\/x/)
 })
 
 test('keeps showing old work until it is pushed', () => {
