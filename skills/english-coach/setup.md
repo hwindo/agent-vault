@@ -28,7 +28,7 @@ Done when the config file exists, a read from the store works, and the user has 
    ```markdown
    ## English coaching
 
-   I'm improving my English. When a prompt I typed has a lesson worth learning (grammar, a clearer structure, or the term professionals use for the work), use the `english-coach` skill to log it and end the reply with a short correction. Most replies have none. Only the agent talking to me does this, not subagents.
+   I'm improving my English. When a prompt I typed has a lesson worth learning (grammar, a clearer structure, or the term professionals use for the work), or is clean and about ten words or longer, use the `english-coach` skill: it logs the lesson or win and ends the reply with a short correction or praise. Most replies have none. Only the agent talking to me does this, not subagents.
    ```
 
 To switch stores later, run setup again and offer to copy the existing lessons across.

@@ -226,7 +226,7 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 
 ## English coach
 
-Corrects the English in your prompts at the end of a reply, and counts repeated mistakes. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
+Corrects the English in your prompts at the end of a reply, counts repeated mistakes, and praises you when you get right something you used to get wrong. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
 
 It works with either store on its own; the vault layout below is not needed.
 
