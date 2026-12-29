@@ -8,14 +8,14 @@ The vault holds the **why**: intent, rejected options, unresolved questions, tra
 
 ```bash
 # pi
-pi install git:github.com/hwindo/agent-vault@v0.7.0
+pi install git:github.com/hwindo/agent-vault@v0.8.0
 
 # Claude Code
 claude plugin marketplace add hwindo/agent-vault
 claude plugin install agent-vault@agent-vault
 
 # Codex
-codex plugin marketplace add hwindo/agent-vault --ref v0.7.0
+codex plugin marketplace add hwindo/agent-vault --ref v0.8.0
 codex plugin add agent-vault@agent-vault
 
 # opencode — no package manager for skills, so link a checkout
@@ -226,7 +226,7 @@ Loads when a session reads vault notes, asks what is in progress, records a deci
 
 ## English coach
 
-Corrects the English in your prompts at the end of a reply, and counts repeated mistakes. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
+Corrects the English in your prompts at the end of a reply, counts repeated mistakes, and praises you when you get right something you used to get wrong. Off until you set it up: ask your agent to "set up English coach". It asks whether to keep your lessons in **Notion** or **Obsidian**, saves the choice in `~/.config/english-coach/config.json`, and offers to add the instruction that turns coaching on. Ask it to "analyse my English" for your top mistakes, their causes and practice.
 
 It works with either store on its own; the vault layout below is not needed.
 
@@ -258,10 +258,10 @@ The delegation loop assumes the repository keeps plans in `docs/plans/`. Change 
 pi, Claude Code, and Codex pin a ref, so an update means repointing it; opencode follows the checkout it is linked to, so it moves on `git pull`:
 
 ```bash
-pi install git:github.com/hwindo/agent-vault@v0.7.0
+pi install git:github.com/hwindo/agent-vault@v0.8.0
 claude plugin update agent-vault@agent-vault          # after the marketplace refreshes
 codex plugin marketplace remove agent-vault           # Codex will not cross a ref in place
-codex plugin marketplace add hwindo/agent-vault --ref v0.7.0
+codex plugin marketplace add hwindo/agent-vault --ref v0.8.0
 codex plugin add agent-vault@agent-vault
 ```
 

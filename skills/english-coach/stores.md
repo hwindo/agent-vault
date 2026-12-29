@@ -10,16 +10,20 @@ One entry is one mistake pattern, not one sentence. Both stores hold the same fi
 | The rule | `Why` | `why` |
 | Count | `Times` | `times` |
 | Last seen | `Last seen` | `last_seen` |
+| Times they got it right after a mistake | `Wins` | `wins` |
+| Last win | `Last win` | `last_win` |
 | Later examples | page body | note body |
 
-Write each later example as `- YYYY-MM-DD: "what I wrote" → "better"`.
+Write each later example as `- YYYY-MM-DD: "what I wrote" → "better"`, and each win as `- YYYY-MM-DD 👏 "what I wrote"`.
+
+An empty or missing wins field means 0. A store made before wins existed lacks both fields: add them the first time you log a win.
 
 ## Notion
 
 Create the database private to the user, titled "English Lessons", with this schema:
 
 ```sql
-CREATE TABLE ("Lesson" TITLE, "Type" SELECT('Grammar':red, 'Work term':blue, 'Phrasing':green), "I wrote" RICH_TEXT, "Better" RICH_TEXT, "Why" RICH_TEXT, "Times" NUMBER, "Last seen" DATE)
+CREATE TABLE ("Lesson" TITLE, "Type" SELECT('Grammar':red, 'Work term':blue, 'Phrasing':green), "I wrote" RICH_TEXT, "Better" RICH_TEXT, "Why" RICH_TEXT, "Times" NUMBER, "Last seen" DATE, "Wins" NUMBER, "Last win" DATE)
 ```
 
 Add a table view "Most repeated", sorted by `Times`, highest first. Query the `dataSource` from the config to look up lessons.
@@ -39,7 +43,7 @@ last_seen: 2026-01-31
 ---
 ```
 
-Look up lessons by reading the frontmatter of every note in the folder. On a repeat, change `times` and `last_seen` and append the example; leave the rest of the note alone, since the user may have added their own.
+Look up lessons by reading the frontmatter of every note in the folder. On a repeat, change `times` and `last_seen` and append the example; on a win, change `wins` and `last_win` and append the win; leave the rest of the note alone, since the user may have added their own.
 
 At setup, create `Most repeated.base` in the same folder, with the folder's path from the vault root in the filter:
 
@@ -61,4 +65,5 @@ views:
       - note.why
       - note.type
       - note.last_seen
+      - note.wins
 ```
