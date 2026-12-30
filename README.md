@@ -28,7 +28,7 @@ done
 
 # Gemini (Antigravity) — link skills from a checkout into ~/.gemini/config/skills
 mkdir -p ~/.gemini/config/skills
-for s in vault motion-pipeline tool-viewer english-coach herdr herdr-app; do
+for s in vault motion-pipeline tool-viewer english-coach agent-status herdr herdr-app; do
   ln -sfn ~/Developments/agent-vault/skills/$s ~/.gemini/config/skills/$s
 done
 ```
@@ -42,6 +42,7 @@ Restart the harness afterwards (Claude Code requires it).
 | `vault` skill | Automatically, when a session touches the vault |
 | `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
 | `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
+| `agent-status` skill | When you ask what an agent is doing, or before handing work over. Panes need Herdr's `hc`; the work list needs only git |
 | `english-coach` skill | When you ask to set it up or review your English, or on any prompt once you turn coaching on |
 | `herdr` skill | When running, inspecting, or coordinating coding agents in `herdr-core` (`hc`) terminals |
 | `herdr-app` skill | When inspecting or managing visible Herdr spaces, tabs, and panes |
