@@ -36,6 +36,7 @@ Restart the harness afterwards (Claude Code requires it).
 | `vault` skill | Automatically, when a session touches the vault |
 | `motion-pipeline` skill | When you invoke it on a component or screen, or ask for the full motion workflow |
 | `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
+| `agent-status` skill | When you ask what an agent is doing, or before handing work over. Panes need Herdr's `hc`; the work list needs only git |
 | `english-coach` skill | When you ask to set it up or review your English, or on any prompt once you turn coaching on |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
