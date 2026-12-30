@@ -1,6 +1,6 @@
 # agent-vault
 
-A knowledge-vault workflow for coding agents — **pi**, **Claude Code**, **Codex**, and **opencode** — plus a delegation loop that splits a task into plan, implement, verify, and review.
+A knowledge-vault workflow for coding agents — **pi**, **Claude Code**, **Codex**, **Gemini (Antigravity)**, and **opencode** — plus a delegation loop that splits a task into plan, implement, verify, and review.
 
 The vault holds the **why**: intent, rejected options, unresolved questions, traps already paid for. The repository holds the **how**. This package teaches an agent to read the vault in the right order, keep its focus board honest, and hand work between models you choose per run.
 
@@ -25,6 +25,12 @@ ln -sfn ~/Developments/agent-vault/skills/vault ~/.config/opencode/skills/vault
 for c in now retire delegate verify; do
   ln -sfn ~/Developments/agent-vault/commands/$c.md ~/.config/opencode/commands/$c.md
 done
+
+# Gemini (Antigravity) — link skills from a checkout into ~/.gemini/config/skills
+mkdir -p ~/.gemini/config/skills
+for s in vault motion-pipeline tool-viewer english-coach agent-status herdr herdr-app; do
+  ln -sfn ~/Developments/agent-vault/skills/$s ~/.gemini/config/skills/$s
+done
 ```
 
 Restart the harness afterwards (Claude Code requires it).
@@ -38,6 +44,8 @@ Restart the harness afterwards (Claude Code requires it).
 | `tool-viewer` skill | When you ask which tools a repo has, or an agent is about to write a script, fixture or check |
 | `agent-status` skill | When you ask what an agent is doing, or before handing work over. Panes need Herdr's `hc`; the work list needs only git |
 | `english-coach` skill | When you ask to set it up or review your English, or on any prompt once you turn coaching on |
+| `herdr` skill | When running, inspecting, or coordinating coding agents in `herdr-core` (`hc`) terminals |
+| `herdr-app` skill | When inspecting or managing visible Herdr spaces, tabs, and panes |
 | `/now [thread]` | When you invoke it |
 | `/retire <thread>` | When you invoke it |
 | `/verify [plan or task]` | When an agent has finished work and evidence still needs checking |
@@ -238,6 +246,8 @@ It works with either store on its own; the vault layout below is not needed.
 ├── skills/motion-pipeline/SKILL.md          # UI motion workflow (needs the emil plugin)
 ├── skills/tool-viewer/                      # lists the marked tools of a repo
 ├── skills/english-coach/                    # corrects and remembers English mistakes
+├── skills/herdr/                            # herdr-core (hc) terminal & agent manual
+├── skills/herdr-app/                        # Herdr window layout & pane manual
 ├── commands/now.md, retire.md, delegate.md, verify.md  # slash commands
 ├── docs/plans/                              # plan files the loop writes
 ├── package.json                             # pi package manifest
